@@ -3,7 +3,7 @@ import { requestAdminAuth, type AuthResult } from "./admin-auth";
 import { adminEndpoints, normalizeAdminEnvelope } from "./admin-endpoints";
 
 export const ADMIN_COOKIE = "admin_token";
-export const isAdminAuthEnabled = () => process.env.ADMIN_AUTH_ENABLED === "true";
+export const isAdminAuthEnabled = () => true;
 
 export function getApiBaseUrl(): string | null {
   return process.env.ADMIN_API_BASE_URL?.trim().replace(/\/+$/, "") ||
