@@ -197,7 +197,9 @@ export interface AdminTicketRow {
 
 export interface AdminCouponRow {
   code: string;
-  store_name: string;
+  store_name?: string | null;
+  amount: number;
+  discount_type?: "fixed" | "percentage";
   startDate: string;
   expiryDate: string;
   usageLimit: number;

@@ -19,14 +19,23 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, Hash, Store, Copy } from "lucide-react";
 import { toast } from "sonner";
 
 const tabs = ["All", "Active", "Expired"];
 
+function dateInputValue(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 interface CreateCouponForm {
   storeId: string;
   amount: string;
+  discountType: "fixed" | "percentage";
   startDate: string;
   expiryDate: string;
   usageLimit: string;
@@ -52,13 +61,16 @@ export default function CouponsPage() {
     [rows]
   );
 
-  const today = new Date().toISOString().split("T")[0];
+  const today = dateInputValue(new Date());
+  const defaultExpiry = new Date();
+  defaultExpiry.setDate(defaultExpiry.getDate() + 30);
 
   const [form, setForm] = useState<CreateCouponForm>({
     storeId: "",
     amount: "",
+    discountType: "fixed",
     startDate: today,
-    expiryDate: today,
+    expiryDate: dateInputValue(defaultExpiry),
     usageLimit: "100",
   });
 
@@ -72,10 +84,10 @@ export default function CouponsPage() {
       const matchesSearch =
         !search ||
         c.code.toLowerCase().includes(search.toLowerCase()) ||
-        c.store_name.toLowerCase().includes(search.toLowerCase());
+        (c.store_name ?? "").toLowerCase().includes(search.toLowerCase());
       if (tab === "All") return matchesSearch;
       if (tab === "Active") {
-        return matchesSearch && new Date(c.expiryDate) > now;
+        return matchesSearch && new Date(c.startDate) <= now && new Date(c.expiryDate) > now;
       }
       if (tab === "Expired") {
         return matchesSearch && new Date(c.expiryDate) <= now;
@@ -112,9 +124,16 @@ export default function CouponsPage() {
       render: (coupon) => (
         <div className="flex items-center gap-2">
           <Store className="h-4 w-4 text-muted-foreground" />
-          {coupon.store_name || "—"}
+          {coupon.store_name || "General coupon"}
         </div>
       ),
+    },
+    {
+      key: "amount",
+      header: "Discount",
+      render: (coupon) => coupon.discount_type === "percentage"
+        ? `${coupon.amount}% off`
+        : `${coupon.amount} off` ,
     },
     {
       key: "startDate",
@@ -146,18 +165,22 @@ export default function CouponsPage() {
   ];
 
   const handleCreate = async () => {
-    if (!form.storeId || !form.amount) return;
+    if (!form.storeId.trim() || !form.amount || Number(form.amount) <= 0 || (form.discountType === "percentage" && Number(form.amount) > 100) || Number(form.usageLimit) < 1 || form.expiryDate <= form.startDate) {
+      toast.error("Check the coupon details", { description: "Enter a store ID, valid discount, usage limit of at least 1, and an expiry date after the start date. Percentage discounts cannot exceed 100%." });
+      return;
+    }
     setIsCreating(true);
     try {
       const res = await fetch("/api/admin/coupons/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          storeId: form.storeId,
-          amount: Number(form.amount) || 0,
+          storeId: form.storeId.trim(),
+          amount: Number(form.amount),
+          discountType: form.discountType,
           startDate: form.startDate,
           expiryDate: form.expiryDate,
-          usageLimit: Number(form.usageLimit) || 0,
+          usageLimit: Number(form.usageLimit),
         }),
       });
       const body = await res.json();
@@ -169,8 +192,9 @@ export default function CouponsPage() {
       setForm({
         storeId: "",
         amount: "",
+        discountType: "fixed",
         startDate: today,
-        expiryDate: today,
+        expiryDate: dateInputValue(defaultExpiry),
         usageLimit: "100",
       });
       state.refresh();
@@ -220,10 +244,23 @@ export default function CouponsPage() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor="amount">Discount amount (₦)</Label>
+                  <Label>Discount type</Label>
+                  <Select value={form.discountType} onValueChange={(value: "fixed" | "percentage") => setForm((current) => ({ ...current, discountType: value, amount: "" }))}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="fixed">Amount off (store currency)</SelectItem>
+                      <SelectItem value="percentage">Percentage off (%)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="amount">{form.discountType === "percentage" ? "Discount percentage" : "Discount amount (store currency)"}</Label>
                   <Input
                     id="amount"
                     type="number"
+                    min="0.01"
+                    max={form.discountType === "percentage" ? "100" : undefined}
+                    step="0.01"
                     placeholder="0.00"
                     value={form.amount}
                     onChange={(e) => handleInputChange("amount", e.target.value)}
@@ -267,7 +304,7 @@ export default function CouponsPage() {
                 <Button
                   size="sm"
                   onClick={handleCreate}
-                  disabled={isCreating || !form.storeId || !form.amount}
+                  disabled={isCreating || !form.storeId || !form.amount || (form.discountType === "percentage" && Number(form.amount) > 100)}
                 >
                   {isCreating ? "Creating…" : "Create coupon"}
                 </Button>
