@@ -6,16 +6,23 @@ are from the published requests, not guesses from the previous caleb API.
 
 ## Current authorization agreement
 
-Backend developer says the documented admin endpoints currently work without auth.
-`ADMIN_AUTH_ENABLED` defaults to false: dashboard/read proxies do not require a
-cookie and do not forward stale bearer tokens. This is NOT a secure public admin
-deployment. Restrict the app AND backend with private access controls until
-backend authentication/authorization is implemented. Frontend gating alone cannot
-protect publicly reachable backend routes.
+The caleb API branch now uses the normal user credentials for a dedicated admin
+login at `POST /auth/admin/login`, but issues an admin-purpose token only when an
+active `admin_user_roles` assignment exists. `GET /auth/admin/me` validates the
+token and returns the current admin profile. All `/admin/*` data routes require
+that token and enforce permissions from the database.
 
-Login UI is prepared at `/login`, with credentials disabled in no-auth mode and a
-link to the dashboard. No fake credentials, token or successful login is generated.
-Admin write proxies remain blocked without auth; coupon creation is not wired yet.
+The admin app requires authentication: it stores the token in an HttpOnly,
+SameSite=Lax cookie, checks `/auth/admin/me` before rendering dashboard routes,
+and forwards the Bearer token to the documented data endpoints. Sign-out clears
+the browser cookie. Admin accounts must be provisioned in `admin_user_roles`;
+see the API repository's `docs/authorization-model.md`.
+
+Coupon listing and creation use the backend's `restrictedRequest` middleware and
+require `X-Internal-Secret`; the admin server must keep `INTERNAL_SECRET` private
+and match the API value. Those routes are outside `/admin/*`, so their per-role
+permission enforcement must be confirmed or added server-side before assigning
+limited admin roles that should not manage coupons.
 
 ## Documented endpoints
 
@@ -30,13 +37,14 @@ Admin write proxies remain blocked without auth; coupon creation is not wired ye
 | Deliveries | GET /admin/deliveries/list | page=2&limit=40 example; no saved response |
 | Finance cards | GET /admin/finance/metrics | range=7d/30d/90d/12m; four objects with amount/trend |
 | Gateway share | GET /admin/finance/gateway-volume | range=30d; data array of name/percentage |
-| Create coupon | POST /api/coupon/create | startDate, expiryDate, usageLimit, amount; storeId commented in example |
-| List coupons | GET, URL blank in published request | data array of coupons |
+| Create coupon | POST /api/coupon/create | startDate, expiryDate, usageLimit, amount; optional storeId; backend generates code |
+| List coupons | GET /api/coupon/list | page, limit; data array of coupon records |
 | Validate coupon | POST /api/coupon/validate | storeId, code |
 
-Coupons inherit `x-internal-secret` authentication in the docs; this is a server
-secret, never an admin user's password or a client-side credential. Other folders
-do not configure Postman's auth field, but request descriptions mention Bearer JWTs.
+Coupon routes use `x-internal-secret` enforced by the API's `restrictedRequest`
+middleware; this is a server secret, never an admin user's password or a
+client-side credential. Other folders do not configure Postman's auth field, but
+request descriptions mention Bearer JWTs.
 The backend developer's current no-auth instruction takes precedence for this
 integration; confirm this documentation inconsistency before enabling auth.
 
@@ -73,26 +81,24 @@ use status. User rows map merchantName and storesCount to existing table columns
 - Confirm what merchant growth, retention, markup fees and pending settlements
   actually measure, including currency and percentage conventions.
 
-## Future login contract to confirm
+## Auth rollout checks
 
-The local API caleb branch has POST `/auth/admin/login` with `{email,password}`
-and GET `/auth/admin/me` with Bearer authentication. The published docs do NOT
-establish deployment of either endpoint. Prepared login uses only these dedicated
-admin routes and checks `/me` before issuing an HttpOnly, SameSite=Lax cookie.
-It never falls back to vendor login. `/me` currently expects id and role=admin.
-Change the adapter if the agreed backend role/session contract differs.
+The login adapter uses only the dedicated admin endpoints; it never falls back to
+vendor login. A successful login is followed by `/auth/admin/me` before setting
+the cookie. The API currently issues a seven-day JWT; the browser cookie expires
+after one day and logout clears that cookie. There is no server-side token
+revocation endpoint, so a copied token remains valid until expiry or the admin
+assignment is deactivated.
 
-Before enabling ADMIN_AUTH_ENABLED=true: confirm endpoints, create the first admin,
-confirm roles/permissions, session expiry/revocation/refresh, password recovery,
-rate limiting and MFA policy. Backend must protect every admin endpoint itself.
-Logout clears the frontend cookie today; server token revocation is still required
-if supported by the agreed backend session design.
+Before deployment, apply the API migrations, provision the first admin, and
+verify rate limiting, password recovery, and MFA expectations. The API must be
+deployed from a branch containing the auth routes and permission guards.
 
 ## Configuration and testing
 
 Set ADMIN_API_BASE_URL to the backend origin (no /admin suffix). No hardcoded live
 fallback. INTERNAL_SECRET is server-only and only needed for contracts requiring it.
-Do not use production credentials to test this implementation.
+Use staging credentials for authentication tests.
 Auth tests use mocked fetch to verify missing routes, rejected credentials,
 non-admin profiles, malformed responses and valid login/session exchange.
 No real account login, deployed auth validation or live write was performed.

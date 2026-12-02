@@ -6,8 +6,7 @@ export const ADMIN_COOKIE = "admin_token";
 export const isAdminAuthEnabled = () => true;
 
 export function getApiBaseUrl(): string | null {
-  return process.env.ADMIN_API_BASE_URL?.trim().replace(/\/+$/, "") ||
-    process.env.NEXT_PUBLIC_API_BASE_URL?.trim().replace(/\/+$/, "") || null;
+  return process.env.ADMIN_API_BASE_URL?.trim().replace(/\/+$/, "") || null;
 }
 
 export function hasAdminSession(request: NextRequest): boolean {
@@ -29,19 +28,20 @@ export async function fetchAdminProfile(token: string): Promise<AuthResult> {
 /** Tokens and internal secrets stay in the server-side proxy. */
 export async function forwardToUpstream(
   request: NextRequest,
-  options: { body?: unknown; timeoutMs?: number } = {},
+  options: { body?: unknown; timeoutMs?: number; requireInternalSecret?: boolean } = {},
 ): Promise<NextResponse> {
   const fail = (status: number, message: string) =>
     NextResponse.json({ status: "error", message, data: null }, { status });
   const token = request.cookies.get(ADMIN_COOKIE)?.value;
-  if (!isAdminAuthEnabled() && !["GET", "HEAD"].includes(request.method)) return fail(503, "Admin writes require authentication");
-  if (isAdminAuthEnabled() && !token) return fail(401, "Admin authentication required");
+  if (!token) return fail(401, "Admin authentication required");
   const base = getApiBaseUrl();
   if (!base) return fail(503, "Admin API is not configured");
-  if (isAdminAuthEnabled()) {
-    const profile = await fetchAdminProfile(token!);
-    if (!profile.ok) return fail(profile.status, profile.message ?? "Admin authentication required");
+  const internalSecret = process.env.INTERNAL_SECRET?.trim();
+  if (options.requireInternalSecret && !internalSecret) {
+    return fail(503, "Coupon API is not configured: INTERNAL_SECRET is missing");
   }
+  const profile = await fetchAdminProfile(token);
+  if (!profile.ok) return fail(profile.status, profile.message ?? "Admin authentication required");
 
   const path = request.nextUrl.pathname.replace(/^\/api\/admin\/?/, "");
   const posRequestMatch = path.match(/^pos-requests\/([0-9a-f-]{36})$/i);
@@ -54,8 +54,8 @@ export async function forwardToUpstream(
       method: request.method,
       headers: {
         "Content-Type": "application/json",
-        ...(isAdminAuthEnabled() && token ? { Authorization: `Bearer ${token}` } : {}),
-        ...(process.env.INTERNAL_SECRET ? { "X-Internal-Secret": process.env.INTERNAL_SECRET } : {}),
+        Authorization: `Bearer ${token}`,
+        ...(internalSecret ? { "X-Internal-Secret": internalSecret } : {}),
       },
       body: options.body !== undefined ? JSON.stringify(options.body) :
         !["GET", "HEAD"].includes(request.method) ? await request.text() : undefined,

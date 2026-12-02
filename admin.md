@@ -41,9 +41,8 @@ Copy `.env.example` to `.env` and fill in:
 
 | Variable | Required | Description |
 |---|---|---|
-| `ADMIN_API_BASE_URL` | Override | Base URL of the live Swiftree backend. The app defaults to `https://api.swiftree.app`; set this only when pointing at another environment. |
-| `INTERNAL_SECRET` | Recommended | Shared server-to-server secret. Use the **same value as the vendor app** so the backend can trust the caller. |
-| `NEXT_PUBLIC_API_BASE_URL` | Fallback | Only used if `ADMIN_API_BASE_URL` is unset (kept for parity with the vendor app). |
+| `ADMIN_API_BASE_URL` | Required | Backend origin for this deployment, without an `/admin` or `/api` suffix. |
+| `INTERNAL_SECRET` | Required for coupon APIs | Server-to-server secret matching the backend configuration; keep it server-side. |
 
 > `.env*` files are gitignored on purpose — never commit real secrets.
 > `.env.example` is committed as the template.

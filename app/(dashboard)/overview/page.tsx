@@ -10,9 +10,9 @@ import { useAdminMetric } from "@/lib/use-admin-metric";
 
 export default function OverviewPage() {
   const currentYear = new Date().getFullYear();
-  const [growthYear, setGrowthYear] = useState(String(currentYear));
-  const [signupsYear, setSignupsYear] = useState(String(currentYear));
-  const [retentionYear, setRetentionYear] = useState(String(currentYear));
+  const [growthYear, setGrowthYear] = useState("all");
+  const [signupsYear, setSignupsYear] = useState("all");
+  const [retentionYear, setRetentionYear] = useState("all");
   const [month, setMonth] = useState("all");
   const growth = useAdminMetric(chartPath("merchant-growth", growthYear), parseChart);
   const signups = useAdminMetric(chartPath("signups", signupsYear), parseChart);
