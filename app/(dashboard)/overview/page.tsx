@@ -59,8 +59,5 @@ export default function OverviewPage() {
         </CardContent>
       </Card>)}
     </section>
-    <section className="grid gap-5 sm:grid-cols-2">
-      {["Sales channel mix", "Top stores by revenue"].map(title => <Card key={title} className="shadow-none"><CardHeader><CardTitle className="text-base">{title}</CardTitle></CardHeader><CardContent><p className="text-sm text-muted-foreground">Data unavailable.</p></CardContent></Card>)}
-    </section>
   </div>;
 }

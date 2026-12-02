@@ -17,7 +17,8 @@ export default function OrdersPage() {
   const [tab, setTab] = useState<OrderChannel>("All");
   const [page, setPage] = useState(1);
 
-  const state = useAdminList<AdminOrderRow>("orders", { search, channel: tab === "All" ? undefined : tab, page }, { limit: 50 });
+  const channel = tab === "All" ? undefined : tab === "WhatsApp AI" ? "whatsapp" : tab === "Web Chat" ? "web_chat" : "website";
+  const state = useAdminList<AdminOrderRow>("orders", { search, channel, page }, { limit: 50 });
   const { rows, live, loading } = useMemo(
     () => ({ rows: state.rows ?? [], live: state.live, loading: state.loading }),
     [state.rows, state.live, state.loading]
