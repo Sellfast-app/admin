@@ -8,6 +8,7 @@ import type { AdminOrder } from "@/lib/admin-data";
 import { useAdminList, type AdminOrderRow } from "@/lib/admin-client";
 import { formatCurrency } from "@/lib/admin-types";
 import { MetricState } from "@/components/admin/metric-state";
+import { SummaryCards } from "@/components/admin/summary-cards";
 import { filterOrders, orderChannels, type OrderChannel } from "@/lib/admin-order-filters";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -17,7 +18,8 @@ export default function OrdersPage() {
   const [tab, setTab] = useState<OrderChannel>("All");
   const [page, setPage] = useState(1);
 
-  const state = useAdminList<AdminOrderRow>("orders", { search, channel: tab === "All" ? undefined : tab, page }, { limit: 50 });
+  const channel = tab === "All" ? undefined : tab === "WhatsApp AI" ? "whatsapp" : tab === "Web Chat" ? "web_chat" : "website";
+  const state = useAdminList<AdminOrderRow>("orders", { search, channel, page }, { limit: 50 });
   const { rows, live, loading } = useMemo(
     () => ({ rows: state.rows ?? [], live: state.live, loading: state.loading }),
     [state.rows, state.live, state.loading]
@@ -53,6 +55,11 @@ export default function OrdersPage() {
         </div>
         <LiveBadge live={live} loading={loading} />
       </div>
+
+      {live && !loading && state.summary && <SummaryCards items={[
+        { label: "Total orders", value: Number(state.summary.totalOrders ?? 0).toLocaleString() },
+        { label: "WhatsApp AI orders", value: Number(state.summary.whatsappOrders ?? 0).toLocaleString() },
+      ]} />}
 
       <DataToolbar
         search={search}

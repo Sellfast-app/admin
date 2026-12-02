@@ -26,7 +26,10 @@ export interface AdminTransaction {
   gateway: string;
   store: string;
   amount: number;
+  currency: string;
+  platformMarkup: number;
   platformFee: number;
+  deliveryPayable: number;
   vendorAmount: number;
   status: string;
   date: string;
@@ -84,7 +87,9 @@ export interface AdminStore {
 
 export interface AdminCoupon {
   code: string;
-  store_name: string;
+  store_name?: string | null;
+  amount: number;
+  discount_type?: "fixed" | "percentage";
   startDate: string;
   expiryDate: string;
   usageLimit: number;

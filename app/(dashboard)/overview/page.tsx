@@ -10,9 +10,9 @@ import { useAdminMetric } from "@/lib/use-admin-metric";
 
 export default function OverviewPage() {
   const currentYear = new Date().getFullYear();
-  const [growthYear, setGrowthYear] = useState(String(currentYear));
-  const [signupsYear, setSignupsYear] = useState(String(currentYear));
-  const [retentionYear, setRetentionYear] = useState(String(currentYear));
+  const [growthYear, setGrowthYear] = useState("all");
+  const [signupsYear, setSignupsYear] = useState("all");
+  const [retentionYear, setRetentionYear] = useState("all");
   const [month, setMonth] = useState("all");
   const growth = useAdminMetric(chartPath("merchant-growth", growthYear), parseChart);
   const signups = useAdminMetric(chartPath("signups", signupsYear), parseChart);
@@ -58,9 +58,6 @@ export default function OverviewPage() {
           </MetricState>
         </CardContent>
       </Card>)}
-    </section>
-    <section className="grid gap-5 sm:grid-cols-2">
-      {["Sales channel mix", "Top stores by revenue"].map(title => <Card key={title} className="shadow-none"><CardHeader><CardTitle className="text-base">{title}</CardTitle></CardHeader><CardContent><p className="text-sm text-muted-foreground">Data unavailable.</p></CardContent></Card>)}
     </section>
   </div>;
 }

@@ -19,6 +19,7 @@ type Envelope<T> = {
   message?: string;
   data: T;
   meta?: { total: number; page: number; lastPage: number; note?: string };
+  summary?: Record<string, unknown>;
 };
 
 export interface AdminListState<T> {
@@ -26,6 +27,7 @@ export interface AdminListState<T> {
   total: number;
   page: number;
   lastPage: number;
+  summary: Record<string, unknown> | null;
   live: boolean;
   loading: boolean;
   error: string | null;
@@ -41,6 +43,7 @@ export function useAdminList<T>(
 ): AdminListState<T> {
   const [rows, setRows] = useState<T[] | null>(null);
   const [meta, setMeta] = useState<{ total: number; page: number; lastPage: number } | null>(null);
+  const [summary, setSummary] = useState<Record<string, unknown> | null>(null);
   const [live, setLive] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -85,6 +88,7 @@ export function useAdminList<T>(
         if (!Array.isArray(body.data)) throw new Error("Unexpected response shape");
         setRows(path === "users" ? body.data.map(row => mapUser(row as AnyRow)) as T[] : body.data);
         setMeta(body.meta ?? null);
+        setSummary(body.summary ?? null);
         setLive(true);
         setError(null);
       })
@@ -93,6 +97,7 @@ export function useAdminList<T>(
         setLive(false);
         setRows(null);
         setMeta(null);
+        setSummary(null);
         setError(err instanceof Error ? err.message : "Request failed");
       })
       .finally(() => {
@@ -105,7 +110,7 @@ export function useAdminList<T>(
 
   const refresh = useCallback(() => setTick((t) => t + 1), []);
 
-  return { rows, total: meta?.total ?? 0, page: meta?.page ?? 1, lastPage: meta?.lastPage ?? 1, live, loading: loading || queryKey !== debouncedKey, error, refresh };
+  return { rows, total: meta?.total ?? 0, page: meta?.page ?? 1, lastPage: meta?.lastPage ?? 1, summary, live, loading: loading || queryKey !== debouncedKey, error, refresh };
 }
 
 // ── Row adapters (server rows -> existing UI row shapes) ────────────────────
@@ -159,7 +164,10 @@ export interface AdminTransactionRow {
   gateway: string;
   store: string;
   amount: number;
+  currency: string;
+  platformMarkup: number;
   platformFee: number;
+  deliveryPayable: number;
   vendorAmount: number;
   status: string;
   date: string;
@@ -197,7 +205,9 @@ export interface AdminTicketRow {
 
 export interface AdminCouponRow {
   code: string;
-  store_name: string;
+  store_name?: string | null;
+  amount: number;
+  discount_type?: "fixed" | "percentage";
   startDate: string;
   expiryDate: string;
   usageLimit: number;

@@ -12,6 +12,9 @@ export const adminEndpoints: Record<string, string> = {
   "overview/merchant-growth": "/admin/overview/merchant-growth",
   "finance/metrics": "/admin/finance/metrics",
   "finance/gateway-volume": "/admin/finance/gateway-volume",
+  "pricing/markup": "/admin/pricing/markup",
+  "pricing/subscription": "/admin/pricing/subscription",
+  "pos-requests": "/admin/pos-requests",
   coupons: "/api/coupon/list",
   "coupons/create": "/api/coupon/create",
 };
@@ -32,6 +35,7 @@ export function normalizeAdminEnvelope(parsed: Record<string, unknown>) {
         page: meta.currentPage ?? meta.page,
         lastPage: meta.pageCount ?? meta.lastPage,
       } } : {}),
+      ...(nested.summary !== undefined ? { summary: nested.summary } : {}),
     };
   }
   return parsed;

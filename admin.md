@@ -41,9 +41,8 @@ Copy `.env.example` to `.env` and fill in:
 
 | Variable | Required | Description |
 |---|---|---|
-| `ADMIN_API_BASE_URL` | Override | Base URL of the live Swiftree backend. The app defaults to `https://api.swiftree.app`; set this only when pointing at another environment. |
-| `INTERNAL_SECRET` | Recommended | Shared server-to-server secret. Use the **same value as the vendor app** so the backend can trust the caller. |
-| `NEXT_PUBLIC_API_BASE_URL` | Fallback | Only used if `ADMIN_API_BASE_URL` is unset (kept for parity with the vendor app). |
+| `ADMIN_API_BASE_URL` | Required | Backend origin for this deployment, without an `/admin` or `/api` suffix. |
+| `INTERNAL_SECRET` | Required for coupon APIs | Server-to-server secret matching the backend configuration; keep it server-side. |
 
 > `.env*` files are gitignored on purpose — never commit real secrets.
 > `.env.example` is committed as the template.
@@ -107,6 +106,8 @@ All endpoints below require the `admin_token` cookie (except login).
 | `/api/admin/deliveries` | `/admin/deliveries` | `page, limit, provider, status` | Deliveries page |
 | `/api/admin/finance/summary` | `/admin/finance/summary` | `period` | Finance page |
 | `/api/admin/subscriptions` | `/admin/subscriptions` | `page, limit, plan, status` | Subscriptions page |
+| `/api/admin/pricing/subscription` | `/admin/pricing/subscription` | `currency`; PUT `{ currency, monthly_amount }` | Settings subscription pricing |
+| `/api/admin/pricing/markup` | `/admin/pricing/markup` | `currency`; PUT `{ currency, amount }` | Settings markup pricing |
 | `/api/admin/support/tickets` | `/admin/support/tickets` | `page, limit, status, priority` | Support page |
 | `/api/admin/audit-log` | `/admin/audit-log` | `page, limit, module, staffId, from, to` | Audit ledger (PRD 5.2) |
 | `/api/admin/staff` | `/admin/staff` | `page, limit, search, role, status` | Settings staff management |
@@ -122,6 +123,14 @@ GET ...?page=1&limit=20&search=&status=&from=&to=&sort=
 **Split-payment note (PRD 2.3):** every transaction row should include
 `vendorAmount` and `platformFee` (₦500 markup + transaction %) alongside the
 total, so the admin Finance view can reconcile without extra calls.
+
+The subscription pricing `PUT` creates Paystack plans for quarterly,
+biannually, and annual billing before persisting the new monthly amount. The
+official NGN base is 5,000 per month (₦15,000 / ₦30,000 / ₦60,000 for 3 / 6 / 12
+months). After migration 072 clears the previous plan codes, save NGN pricing in
+Admin Settings to generate matching Paystack plans. Other currencies must be
+separately configured. New plans apply to new subscribers; existing subscribers
+remain attached to their current plan.
 
 **Audit note (PRD 5.2):** every admin **write** action on the backend must append
 an entry (timestamp, staffId, staffName, actionType, module, ipAddress,

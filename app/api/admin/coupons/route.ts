@@ -9,5 +9,5 @@ import { forwardToUpstream } from "@/lib/admin-api";
  * Response shape: { status, message, data: [{ code, store_name, startDate, expiryDate, usageLimit }] }
  */
 export async function GET(request: NextRequest) {
-  return forwardToUpstream(request);
+  return forwardToUpstream(request, { requireInternalSecret: true });
 }

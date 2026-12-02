@@ -9,5 +9,5 @@ import { forwardToUpstream } from "@/lib/admin-api";
  * The request body (JSON) is forwarded verbatim to the upstream API.
  */
 export async function POST(request: NextRequest) {
-  return forwardToUpstream(request);
+  return forwardToUpstream(request, { requireInternalSecret: true });
 }
