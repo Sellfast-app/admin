@@ -1,4 +1,4 @@
-export type Currency = "NGN" | "GHS" | "KES" | "GBP";
+export type Currency = "NGN" | "GHS" | "KES" | "GBP" | "ZAR";
 
 export interface MetricSummary {
   totalUsers: number;
@@ -31,6 +31,7 @@ export const formatCurrency = (
     GHS: "₵",
     KES: "KSh",
     GBP: "£",
+    ZAR: "R",
   };
   return `${symbols[currency]}${value.toLocaleString("en-NG")}`;
 };

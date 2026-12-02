@@ -26,7 +26,10 @@ export interface AdminTransaction {
   gateway: string;
   store: string;
   amount: number;
+  currency: string;
+  platformMarkup: number;
   platformFee: number;
+  deliveryPayable: number;
   vendorAmount: number;
   status: string;
   date: string;
