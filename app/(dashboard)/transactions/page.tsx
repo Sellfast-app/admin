@@ -7,11 +7,26 @@ import { LiveBadge } from "@/components/admin/live-badge";
 import { useAdminList, type AdminTransactionRow } from "@/lib/admin-client";
 import { formatCurrency, type Currency } from "@/lib/admin-types";
 import { MetricState } from "@/components/admin/metric-state";
+import { SummaryCards } from "@/components/admin/summary-cards";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 const tabs = ["All", "Successful", "Pending", "Failed", "Abandoned"];
+
+type CurrencySummary = {
+  currency: string;
+  totalRevenue: number;
+  totalMarkupRevenue: number;
+  totalPlatformFeesRevenue: number;
+};
+
+function currencyBreakdown(rows: CurrencySummary[], field: keyof Omit<CurrencySummary, "currency">) {
+  if (!rows.length) return "—";
+  return <div className="space-y-1 text-base">{rows.map(row => (
+    <div key={row.currency} className="whitespace-nowrap">{formatCurrency(Number(row[field] ?? 0), row.currency as Currency)}</div>
+  ))}</div>;
+}
 
 export default function TransactionsPage() {
   const [search, setSearch] = useState("");
@@ -27,6 +42,9 @@ export default function TransactionsPage() {
   }, { limit: 50 });
   const rows = state.rows ?? [];
   const { live, loading } = state;
+  const currencyTotals = Array.isArray(state.summary?.currencies)
+    ? state.summary.currencies as CurrencySummary[]
+    : [];
 
   const columns: Column<AdminTransactionRow>[] = [
     { key: "reference", header: "Reference" },
@@ -74,6 +92,13 @@ export default function TransactionsPage() {
         </div>
         <LiveBadge live={live} loading={loading} />
       </div>
+
+      {live && !loading && state.summary && <SummaryCards items={[
+        { label: "Total transactions", value: Number(state.summary.totalTransactions ?? 0).toLocaleString() },
+        { label: "Total revenue", value: currencyBreakdown(currencyTotals, "totalRevenue"), hint: "Successful payments by currency" },
+        { label: "Total markup revenue", value: currencyBreakdown(currencyTotals, "totalMarkupRevenue") },
+        { label: "Total platform fees", value: currencyBreakdown(currencyTotals, "totalPlatformFeesRevenue") },
+      ]} />}
 
       <div className="flex flex-col gap-3 xl:flex-row xl:items-start">
         <div className="min-w-0 flex-1">

@@ -8,6 +8,7 @@ import type { AdminOrder } from "@/lib/admin-data";
 import { useAdminList, type AdminOrderRow } from "@/lib/admin-client";
 import { formatCurrency } from "@/lib/admin-types";
 import { MetricState } from "@/components/admin/metric-state";
+import { SummaryCards } from "@/components/admin/summary-cards";
 import { filterOrders, orderChannels, type OrderChannel } from "@/lib/admin-order-filters";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -54,6 +55,11 @@ export default function OrdersPage() {
         </div>
         <LiveBadge live={live} loading={loading} />
       </div>
+
+      {live && !loading && state.summary && <SummaryCards items={[
+        { label: "Total orders", value: Number(state.summary.totalOrders ?? 0).toLocaleString() },
+        { label: "WhatsApp AI orders", value: Number(state.summary.whatsappOrders ?? 0).toLocaleString() },
+      ]} />}
 
       <DataToolbar
         search={search}

@@ -72,6 +72,7 @@ export async function forwardToUpstream(
       message: parsed.message ?? "OK",
       data: Object.prototype.hasOwnProperty.call(parsed, "data") ? parsed.data : parsed,
       ...(parsed.meta !== undefined ? { meta: parsed.meta } : {}),
+      ...(parsed.summary !== undefined ? { summary: parsed.summary } : {}),
     });
   } catch (error) {
     const timeout = error instanceof Error && ["AbortError", "TimeoutError"].includes(error.name);

@@ -35,6 +35,7 @@ export function normalizeAdminEnvelope(parsed: Record<string, unknown>) {
         page: meta.currentPage ?? meta.page,
         lastPage: meta.pageCount ?? meta.lastPage,
       } } : {}),
+      ...(nested.summary !== undefined ? { summary: nested.summary } : {}),
     };
   }
   return parsed;

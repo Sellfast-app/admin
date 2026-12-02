@@ -7,6 +7,7 @@ import { LiveBadge } from "@/components/admin/live-badge";
 import type { AdminUser } from "@/lib/admin-data";
 import { useAdminList, type AdminUserRow } from "@/lib/admin-client";
 import { MetricState } from "@/components/admin/metric-state";
+import { SummaryCards } from "@/components/admin/summary-cards";
 
 const tabs = ["All", "Nigeria", "Kenya", "Ghana", "United Kingdom"];
 
@@ -58,6 +59,12 @@ export default function UsersPage() {
         </div>
         <LiveBadge live={live} loading={loading} />
       </div>
+
+      {live && !loading && state.summary && <SummaryCards items={[
+        { label: "Total users", value: Number(state.summary.totalUsers ?? 0).toLocaleString() },
+        { label: "Active users", value: Number(state.summary.activeUsers ?? 0).toLocaleString(), hint: "Verified accounts" },
+        { label: "Inactive users", value: Number(state.summary.inactiveUsers ?? 0).toLocaleString(), hint: "Unverified accounts" },
+      ]} />}
 
       <DataToolbar
         search={search}
