@@ -113,6 +113,41 @@ export function useAdminList<T>(
   return { rows, total: meta?.total ?? 0, page: meta?.page ?? 1, lastPage: meta?.lastPage ?? 1, summary, live, loading: loading || queryKey !== debouncedKey, error, refresh };
 }
 
+/** One record from the admin API, e.g. /api/admin/users/{id}. */
+export function useAdminDetail<T>(path: string | null): { data: T | null; loading: boolean; error: string | null; refresh: () => void } {
+  const [data, setData] = useState<T | null>(null);
+  const [loading, setLoading] = useState(Boolean(path));
+  const [error, setError] = useState<string | null>(null);
+  const [tick, setTick] = useState(0);
+
+  useEffect(() => {
+    if (!path) return;
+    const controller = new AbortController();
+    setLoading(true);
+    fetch(`/api/admin/${path}`, { signal: controller.signal, cache: "no-store" })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(res.status === 501 ? "This data is not available yet." : "Unable to load data. Please try again.");
+        const body = (await res.json()) as Envelope<T>;
+        if (controller.signal.aborted) return;
+        if (body.status && body.status !== "success") throw new Error("The API reported a failed request.");
+        setData(body.data ?? null);
+        setError(null);
+      })
+      .catch((err: unknown) => {
+        if (controller.signal.aborted) return;
+        setData(null);
+        setError(err instanceof Error ? err.message : "Request failed");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [path, tick]);
+
+  const refresh = useCallback(() => setTick((t) => t + 1), []);
+  return { data, loading, error, refresh };
+}
+
 // ── Row adapters (server rows -> existing UI row shapes) ────────────────────
 
 export interface AdminUserRow {
@@ -142,7 +177,7 @@ export function mapUser(u: AnyRow): AdminUserRow {
     name: text(u.merchantName ?? u.name),
     email: text(u.email),
     country: text(u.country),
-    businessType: text(u.businessType),
+    businessType: text(u.businessType, Number(u.storesCount ?? 0) === 0 ? "No store yet" : "—"),
     stores: (u.storesCount ?? u.storeCount ?? u.stores) == null ? null : Number(u.storesCount ?? u.storeCount ?? u.stores),
     status: text(u.status),
     joined: text(u.joined),

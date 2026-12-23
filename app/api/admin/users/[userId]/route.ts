@@ -5,10 +5,6 @@ import { forwardToUpstream } from "@/lib/admin-api";
  * GET /api/admin/users/{userId}
  * Upstream: GET {ADMIN_API_BASE_URL}/admin/users/{userId}
  */
-export async function GET(
-  request: NextRequest,
-  { params }: { params: Promise<{ userId: string }> }
-) {
-  await params;
+export async function GET(request: NextRequest) {
   return forwardToUpstream(request);
 }
