@@ -25,6 +25,9 @@ interface DataTableProps<T extends { id: string }> {
   columns: Column<T>[];
   rows: T[];
   emptyMessage?: string;
+  /** Extra column with per-row actions, e.g. a three-dot menu. */
+  renderRowActions?: (row: T) => React.ReactNode;
+  rowActionsHeader?: string;
 }
 
 const successStates = ["completed", "successful", "paid", "active", "delivered", "resolved"];
@@ -61,6 +64,8 @@ export function DataTable<T extends { id: string }>({
   columns,
   rows,
   emptyMessage = "No records found",
+  renderRowActions,
+  rowActionsHeader = "Actions",
 }: DataTableProps<T>) {
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<SortDir>("desc");
@@ -116,12 +121,15 @@ export function DataTable<T extends { id: string }>({
                 )}
               </TableHead>
             ))}
+            {renderRowActions && (
+              <TableHead className="w-12 text-right">{rowActionsHeader}</TableHead>
+            )}
           </TableRow>
         </TableHeader>
         <TableBody>
           {sortedRows.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={columns.length} className="h-28 text-center text-sm text-muted-foreground">
+              <TableCell colSpan={columns.length + (renderRowActions ? 1 : 0)} className="h-28 text-center text-sm text-muted-foreground">
                 {emptyMessage}
               </TableCell>
             </TableRow>
@@ -143,6 +151,9 @@ export function DataTable<T extends { id: string }>({
                     )}
                   </TableCell>
                 ))}
+                {renderRowActions && (
+                  <TableCell className="text-right">{renderRowActions(row)}</TableCell>
+                )}
               </TableRow>
             ))
           )}

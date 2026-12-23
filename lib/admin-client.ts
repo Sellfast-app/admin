@@ -124,6 +124,8 @@ export interface AdminUserRow {
   stores: number | null;
   status: string;
   joined: string;
+  suspended: boolean;
+  suspensionReason: string | null;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -144,6 +146,8 @@ export function mapUser(u: AnyRow): AdminUserRow {
     stores: (u.storesCount ?? u.storeCount ?? u.stores) == null ? null : Number(u.storesCount ?? u.storeCount ?? u.stores),
     status: text(u.status),
     joined: text(u.joined),
+    suspended: Boolean(u.suspendedAt) || String(u.status ?? "").toLowerCase() === "suspended",
+    suspensionReason: u.suspensionReason ? String(u.suspensionReason) : null,
   };
 }
 

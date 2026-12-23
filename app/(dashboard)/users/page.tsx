@@ -4,10 +4,10 @@ import { useMemo, useState } from "react";
 import { DataToolbar } from "@/components/admin/data-toolbar";
 import { DataTable, type Column } from "@/components/admin/data-table";
 import { LiveBadge } from "@/components/admin/live-badge";
-import type { AdminUser } from "@/lib/admin-data";
 import { useAdminList, type AdminUserRow } from "@/lib/admin-client";
 import { MetricState } from "@/components/admin/metric-state";
 import { SummaryCards } from "@/components/admin/summary-cards";
+import { UserRowActions } from "@/components/admin/user-row-actions";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -29,11 +29,11 @@ export default function UsersPage() {
   );
 
   const filtered = useMemo(
-    () => (live ? rows : rows.filter((user: AdminUser) => tab === "All" || user.country === tab)),
+    () => (live ? rows : rows.filter((user) => tab === "All" || user.country === tab)),
     [rows, live, tab]
   );
 
-  const columns: Column<AdminUser>[] = [
+  const columns: Column<AdminUserRow>[] = [
     {
       key: "name",
       header: "Merchant",
@@ -67,6 +67,9 @@ export default function UsersPage() {
         { label: "Total users", value: Number(state.summary.totalUsers ?? 0).toLocaleString() },
         { label: "Active users", value: Number(state.summary.activeUsers ?? 0).toLocaleString(), hint: "Verified accounts" },
         { label: "Inactive users", value: Number(state.summary.inactiveUsers ?? 0).toLocaleString(), hint: "Unverified accounts" },
+        ...(Number(state.summary.suspendedUsers ?? 0) > 0
+          ? [{ label: "Suspended users", value: Number(state.summary.suspendedUsers).toLocaleString(), hint: "Blocked from sign in" }]
+          : []),
       ]} />}
 
       <DataToolbar
@@ -80,7 +83,14 @@ export default function UsersPage() {
       />
 
       <MetricState loading={loading} error={state.error} refresh={state.refresh} empty={false}>
-        <DataTable columns={columns} rows={filtered} emptyMessage="No merchants match your filters" />
+        <DataTable
+          columns={columns}
+          rows={filtered}
+          emptyMessage="No merchants match your filters"
+          renderRowActions={(user) => (
+            <UserRowActions user={user} onSuspended={state.refresh} />
+          )}
+        />
       </MetricState>
       {live && state.lastPage > 1 && <div className="flex items-center justify-end gap-3 text-sm">
         <span>Page {page} of {state.lastPage}</span>

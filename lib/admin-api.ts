@@ -45,9 +45,12 @@ export async function forwardToUpstream(
 
   const path = request.nextUrl.pathname.replace(/^\/api\/admin\/?/, "");
   const posRequestMatch = path.match(/^pos-requests\/([0-9a-f-]{36})$/i);
+  const suspendUserMatch = path.match(/^users\/([0-9a-f-]{36})\/suspend$/i);
   const upstreamPath = adminEndpoints[path] || (posRequestMatch
     ? `/admin/pos-requests/${encodeURIComponent(posRequestMatch[1])}`
-    : undefined);
+    : suspendUserMatch
+      ? `/admin/users/${encodeURIComponent(suspendUserMatch[1])}/suspend`
+      : undefined);
   if (!upstreamPath) return fail(501, "This endpoint is awaiting a confirmed backend contract");
   try {
     const response = await fetch(`${base}${upstreamPath}${request.nextUrl.search}`, {
