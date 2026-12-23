@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Eye, MoreHorizontal } from "lucide-react";
+import { AlertTriangle, Eye, MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -80,6 +80,7 @@ export function UserRowActions({ user, onSuspended }: UserRowActionsProps) {
             }}
             className="text-destructive focus:text-destructive"
           >
+            <AlertTriangle className="mr-2 h-4 w-4" />
             {suspended ? "Account suspended" : "Suspend user"}
           </DropdownMenuItem>
         </DropdownMenuContent>
