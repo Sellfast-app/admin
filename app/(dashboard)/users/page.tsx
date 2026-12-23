@@ -4,18 +4,21 @@ import { useMemo, useState } from "react";
 import { DataToolbar } from "@/components/admin/data-toolbar";
 import { DataTable, type Column } from "@/components/admin/data-table";
 import { LiveBadge } from "@/components/admin/live-badge";
-import type { AdminUser } from "@/lib/admin-data";
 import { useAdminList, type AdminUserRow } from "@/lib/admin-client";
 import { MetricState } from "@/components/admin/metric-state";
 import { SummaryCards } from "@/components/admin/summary-cards";
+import { UserRowActions } from "@/components/admin/user-row-actions";
+import { Button } from "@/components/ui/button";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 const tabs = ["All", "Nigeria", "Kenya", "Ghana", "United Kingdom"];
 
 export default function UsersPage() {
   const [search, setSearch] = useState("");
   const [tab, setTab] = useState("All");
+  const [page, setPage] = useState(1);
 
-  const state = useAdminList<AdminUserRow>("users", { search, country: tab }, { limit: 50 });
+  const state = useAdminList<AdminUserRow>("users", { search, country: tab, page }, { limit: 50 });
   const { rows, live, loading } = useMemo(
     () => ({
       rows: state.rows ?? [],
@@ -26,11 +29,11 @@ export default function UsersPage() {
   );
 
   const filtered = useMemo(
-    () => (live ? rows : rows.filter((user: AdminUser) => tab === "All" || user.country === tab)),
+    () => (live ? rows : rows.filter((user) => tab === "All" || user.country === tab)),
     [rows, live, tab]
   );
 
-  const columns: Column<AdminUser>[] = [
+  const columns: Column<AdminUserRow>[] = [
     {
       key: "name",
       header: "Merchant",
@@ -64,21 +67,36 @@ export default function UsersPage() {
         { label: "Total users", value: Number(state.summary.totalUsers ?? 0).toLocaleString() },
         { label: "Active users", value: Number(state.summary.activeUsers ?? 0).toLocaleString(), hint: "Verified accounts" },
         { label: "Inactive users", value: Number(state.summary.inactiveUsers ?? 0).toLocaleString(), hint: "Unverified accounts" },
+        ...(Number(state.summary.suspendedUsers ?? 0) > 0
+          ? [{ label: "Suspended users", value: Number(state.summary.suspendedUsers).toLocaleString(), hint: "Blocked from sign in" }]
+          : []),
       ]} />}
 
       <DataToolbar
         search={search}
-        onSearchChange={setSearch}
+        onSearchChange={value => { setSearch(value); setPage(1); }}
         searchPlaceholder="Search name or email..."
         tabs={tabs}
         activeTab={tab}
-        onTabChange={setTab}
+        onTabChange={value => { setTab(value); setPage(1); }}
         showExport={false}
       />
 
       <MetricState loading={loading} error={state.error} refresh={state.refresh} empty={false}>
-        <DataTable columns={columns} rows={filtered} emptyMessage="No merchants match your filters" />
+        <DataTable
+          columns={columns}
+          rows={filtered}
+          emptyMessage="No merchants match your filters"
+          renderRowActions={(user) => (
+            <UserRowActions user={user} onSuspended={state.refresh} />
+          )}
+        />
       </MetricState>
+      {live && state.lastPage > 1 && <div className="flex items-center justify-end gap-3 text-sm">
+        <span>Page {page} of {state.lastPage}</span>
+        <Button variant="outline" size="icon" aria-label="Previous page" disabled={loading || page <= 1} onClick={() => setPage(p => p - 1)}><ChevronLeft size={16} /></Button>
+        <Button variant="outline" size="icon" aria-label="Next page" disabled={loading || page >= state.lastPage} onClick={() => setPage(p => p + 1)}><ChevronRight size={16} /></Button>
+      </div>}
     </div>
   );
 }
